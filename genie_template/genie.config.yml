@@ -77,6 +77,11 @@ variables:
   deployers_group:
     description: The CI/CD service principals (one per environment); CAN_MANAGE on everything deployed
     default: acme-genie-deployers               # <- EDIT
+  deployer_extra_groups:
+    description: Other groups the service principals must be in, for example the row-level-security group that sees
+      every row (the quality gate must see all the data). The setup notebook adds them; the groups must exist.
+    type: complex
+    default: []                                 # <- EDIT if your tables have row filters, e.g. [all_regions]
 
   # ---- 5. Quality gate (qa, before prod) ---------------------------------------------------------------
   gate_min_accuracy:
