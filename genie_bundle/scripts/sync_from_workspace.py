@@ -42,11 +42,10 @@ def target_catalog(target: str) -> str:
     return cli_json("bundle", "validate", "-t", target)["variables"]["catalog"]["value"]
 
 
-def deployed_space_id(target: str) -> str:
-    res = cli_json("bundle", "summary", "-t", target)["resources"]["genie_spaces"][T.SPACE_KEY]
-    if not res.get("id"):
-        raise SystemExit(f"the space is not deployed to {target} yet: run `databricks bundle deploy -t {target}`")
-    return res["id"]
+def deployed_space_id(target: str) -> str | None:
+    """None when this identity has not deployed the space to the target yet (the first release)."""
+    res = cli_json("bundle", "summary", "-t", target).get("resources", {}).get("genie_spaces", {})
+    return (res.get(T.SPACE_KEY) or {}).get("id") or None
 
 
 def export_space(target: str, space_id: str) -> dict:
@@ -59,9 +58,12 @@ def export_space(target: str, space_id: str) -> dict:
         return json.loads(Path(tmp, "src", "export.geniespace.json").read_text(encoding="utf-8"))
 
 
-def sync(target: str, space_id: str | None = None, path: Path = T.SPACE_FILE) -> list[str]:
+def sync(target: str, space_id: str | None = None, path: Path = T.SPACE_FILE) -> list[str] | None:
+    space_id = space_id or deployed_space_id(target)
+    if not space_id:
+        return None                              # nothing deployed yet: nothing to sync
     catalog = target_catalog(target)
-    live = export_space(target, space_id or deployed_space_id(target))
+    live = export_space(target, space_id)
     space = T.neutralise(live, catalog)
     before = T.load_space(path) if path.exists() else {}
     T.save_space(space, path)
@@ -74,6 +76,9 @@ def main(argv=None) -> int:
     ap.add_argument("--space-id", help="default: the space this bundle deployed to the target")
     args = ap.parse_args(argv)
     changes = sync(args.target, args.space_id)
+    if changes is None:
+        print(f"the space is not deployed to {args.target} yet: nothing to sync")
+        return 0
     print(f"synced {args.target} into {T.SPACE_FILE.relative_to(T.REPO_ROOT)}: {T.count_changes(changes)} change(s)")
     print("\n".join(changes))
     return 0
