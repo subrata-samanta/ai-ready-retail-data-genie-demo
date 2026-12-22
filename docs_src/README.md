@@ -27,7 +27,7 @@ laptop in about 20 seconds with no Databricks workspace and no database to insta
 ## Quick start
 
 ```bash
-git clone <this repo>
+git clone https://github.com/subrata-samanta/ai-ready-retail-data-genie-demo.git
 cd ai-ready-retail-data-genie-demo
 pip install -r requirements.txt        # only PyYAML
 python run_demo.py                     # pipeline + checks + benchmarks + docs, about 20 seconds
@@ -162,6 +162,24 @@ notebooks/           every table step by step; end to end on Databricks; dev to 
 genie_bundle/        the Genie Agent as a Declarative Automation Bundle (space, quality-gate job, sandbox/dev/qa/prod)
 ```
 
+## Questions this repo answers
+
+**How do you prepare data for Databricks Genie?** Start from the questions people ask, build a star schema at a
+declared grain, give every table and column a comment, and define each metric once in a Unity Catalog metric view. See
+[the business and its questions](docs/01-business-and-questions.md) and [the semantic layer](docs/06-semantic-layer.md).
+
+**What goes into a Genie space besides the tables?** Entity matching, SQL expressions, example queries, instructions
+and benchmark questions with expected answers. See [the Genie Agent](docs/07-genie-agent.md).
+
+**How do you test whether Genie answers correctly?** Keep a benchmark suite with known answers and block a release when
+accuracy falls below a threshold. This repo has 15 questions and a gate at 60%. See [`genie_bundle/`](genie_bundle/).
+
+**How do you move a Genie space from dev to production?** Keep it in Git as a Declarative Automation Bundle and deploy
+it with GitHub Actions. See the [Genie CI/CD notebook](notebooks/Genie_CICD_with_Declarative_Automation_Bundles.ipynb).
+
+**Can you try it without Databricks?** Yes. The pipeline, the metric views and the benchmarks all run locally on Python
+and SQLite.
+
 ## Design decisions in one list
 
 1. **Model for questions**: a star schema at a declared grain, pre-joined where it removes ambiguity.
@@ -179,3 +197,9 @@ FreshCart, its stores, products, customers and numbers are fictional. The Databr
 offline (parsing, placeholders, column matching, a full run of the Databricks notebook against a
 stand-in workspace) but do not execute it on Databricks; the local SQLite version is the tested
 reference. Review and test before production use.
+
+## Related projects
+
+- [genie_dab_demo](https://github.com/subrata-samanta/genie_dab_demo): CI/CD for a Databricks Genie space with GitHub Actions and bundles
+- [universal-text2sql](https://github.com/subrata-samanta/universal-text2sql): text-to-SQL agent that works out the schema and join paths of any SQLAlchemy database by itself
+- [text-to-sql-drgc-agent](https://github.com/subrata-samanta/text-to-sql-drgc-agent): four-stage text-to-SQL agent with self-correction (LangGraph, Groq)
