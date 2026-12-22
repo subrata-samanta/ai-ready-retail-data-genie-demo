@@ -145,6 +145,10 @@ space, rollback, benchmark gates, approvals and drift protection in [`.github/wo
 The complete guide, which runs the real Databricks CLI end to end, is
 [`notebooks/Genie_CICD_with_Declarative_Automation_Bundles.ipynb`](notebooks/Genie_CICD_with_Declarative_Automation_Bundles.ipynb).
 
+Want a chat app you can run and change yourself? [`genie_clone/`](genie_clone/) is a Genie-style text-to-SQL agent with a
+Streamlit app. It reads the same space file and metric views, runs on DuckDB locally or on a Databricks SQL warehouse, and
+works with a language model of your choice.
+
 ## Repository map
 
 ```text
@@ -158,6 +162,7 @@ semantic/            metric-view YAML (used locally AND on Databricks) + like-fo
 databricks/          the Databricks version as a bundle: Lakeflow pipeline, refresh job (gold, governance, metric views)
 tests/               pipeline, bundles and notebook tests, incl. raw-to-gold reconciliation
 docs_src/ -> docs/   documentation templates and the rendered docs with real numbers
+genie_clone/         a Genie-style text-to-SQL agent and Streamlit app on the same space file, with its own docs
 notebooks/           every table step by step; end to end on Databricks; dev to prod with DAB and GitHub
 genie_bundle/        the Genie Agent as a Declarative Automation Bundle (space, quality-gate job, sandbox/dev/qa/prod)
 ```

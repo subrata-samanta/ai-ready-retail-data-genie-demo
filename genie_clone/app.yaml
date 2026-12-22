@@ -1,0 +1,25 @@
+# Databricks Apps configuration. See docs/07-deploy-on-databricks.md for how to put it in place.
+command: ["streamlit", "run", "genie_clone/app.py", "--server.address", "0.0.0.0", "--server.port", "$DATABRICKS_APP_PORT"]
+env:
+  - name: GENIE_WAREHOUSE
+    value: databricks
+  - name: GENIE_LLM
+    value: databricks
+  - name: DATABRICKS_WAREHOUSE_ID          # from the app resource with the key "sql-warehouse"
+    valueFrom: sql-warehouse
+  - name: GENIE_MODEL                      # from the app resource with the key "serving-endpoint"
+    valueFrom: serving-endpoint
+  - name: GENIE_CATALOG
+    value: freshcart
+  - name: GENIE_EDITORS                    # comma-separated emails; nobody can edit knowledge while this is empty
+    value: ""
+  - name: GENIE_INDEX_DIR                  # local disk, rebuilt when the app starts
+    value: /tmp/genie
+  # Chat history on local disk is lost when the app restarts. For Lakebase, add a "postgres" resource (it sets PGHOST,
+  # PGUSER, PGDATABASE), uncomment these lines and psycopg in requirements.txt:
+  # - name: GENIE_STORE_URL
+  #   value: postgresql+psycopg://
+  # - name: ENDPOINT_NAME                  # projects/<id>/branches/<id>/endpoints/<id>
+  #   valueFrom: postgres
+  - name: GENIE_STORE_URL
+    value: sqlite:////tmp/genie/chat.db

@@ -13,7 +13,7 @@ jobs:
       - uses: databricks/setup-cli@main            # for the Genie bundle integration test
         with:
           version: "1.18.0"
-      - run: pip install -r requirements.txt -r genie_bundle/requirements-dev.txt
+      - run: pip install -r requirements.txt -r genie_bundle/requirements-dev.txt -r genie_clone/requirements.txt
       - name: Pipeline, checks, benchmarks, docs
         run: python run_demo.py
       - name: Tests (pipeline, docs, and the Genie bundle with the real Databricks CLI against a stand-in workspace)

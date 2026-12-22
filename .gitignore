@@ -5,5 +5,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+# genie_clone: local database, search index and chat history
+genie_clone/var/
 # Databricks bundle: local deployment cache
 .databricks/

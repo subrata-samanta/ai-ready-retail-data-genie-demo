@@ -1,0 +1,14 @@
+# For genie_clone, on top of the repository's requirements.txt. Python 3.10 or newer.
+PyYAML>=6.0
+sqlglot>=30.41,<31                # the SQL guard depends on how this version names functions: run the tests before moving on
+duckdb>=1.4
+pandas>=2.2
+numpy>=2.0
+sqlalchemy>=2.0.30
+streamlit>=1.55
+altair>=5.5
+requests>=2.31
+anthropic>=2.25                     # Claude through the Anthropic API
+databricks-sdk>=0.145.0             # signing in to Databricks: SQL warehouse and Model Serving
+databricks-sql-connector>=4.0       # queries on a Databricks SQL warehouse
+# psycopg[binary]>=3.2              # chat history in Postgres or Lakebase (GENIE_STORE_URL=postgresql+psycopg://...)
