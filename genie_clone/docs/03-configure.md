@@ -57,7 +57,8 @@ question and writes the summary. Run the benchmark before and after you change i
 3. Run `python -m genie_clone index`, then ask something with `python -m genie_clone ask "..."`.
 
 The metric view folder is optional on Databricks. With it the agent knows synonyms and formats; without it, it reads names, types and comments from the
-catalog. DuckDB needs it, because the formulas come from there.
+catalog. DuckDB needs it, because the formulas come from there. Name each file after its metric view. The views have to be in a schema called `semantic`; for
+any other schema the agent reads the catalog instead.
 
 To include every table of a schema, list it with a star. Tables that you also list by name keep their own settings:
 

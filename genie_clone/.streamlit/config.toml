@@ -1,10 +1,19 @@
 [theme]
+baseRadius = "medium"
+
+[theme.light]
 primaryColor = "#2272B4"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F6F7F9"
 textColor = "#1B2330"
 borderColor = "#DDE1E7"
-baseRadius = "medium"
+
+[theme.dark]
+primaryColor = "#4A9BE0"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#242628"
+textColor = "#EFEFEF"
+borderColor = "#3A3D40"
 
 [browser]
 gatherUsageStats = false

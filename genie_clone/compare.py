@@ -27,11 +27,14 @@ def same_result(a: Result, b: Result, extra_columns: bool = False) -> bool:
     right = [[_cell(r[i]) for r in b.rows] for i in range(len(b.columns))]
     options = [[j for j, col in enumerate(right) if Counter(col) == Counter(want)] for want in left]
     target = Counter(zip(*left)) if left else Counter()
+    twins = {col: i for i, col in reversed(list(enumerate(map(tuple, right))))}       # equal columns are interchangeable: try one of them
+    twin = [twins[tuple(col)] for col in right]
 
     def assign(i: int, used: tuple[int, ...]) -> bool:
         if i == len(options):
             return Counter(zip(*(right[j] for j in used))) == target
-        return any(assign(i + 1, used + (j,)) for j in options[i] if j not in used)
+        free = {twin[j]: j for j in options[i] if j not in used}
+        return any(assign(i + 1, used + (j,)) for j in free.values())
 
     return assign(0, ())
 

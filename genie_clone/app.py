@@ -85,7 +85,7 @@ def chat():
         for c in past:
             row = st.columns([6, 1], gap=None, vertical_alignment="center")
             current = c["id"] == st.session_state.get("conversation")
-            if row[0].button(f"**{c['title']}**" if current else c["title"], key=f"open-{c['id']}", type="tertiary"):
+            if row[0].button(f"**{charts.escape(c['title'])}**" if current else charts.escape(c["title"]), key=f"open-{c['id']}", type="tertiary"):
                 st.session_state.conversation = c["id"]
                 st.rerun()
             if row[1].button("", icon=":material/delete:", key=f"del-{c['id']}", type="tertiary", help="Delete this chat"):
@@ -100,7 +100,7 @@ def chat():
         welcome()
     for i, m in enumerate(turns):
         with st.chat_message("user", avatar=":material/person:"):
-            st.write(m["question"])
+            st.write(charts.escape(m["question"]))
         with st.chat_message("assistant", avatar=":material/auto_awesome:"):
             show_answer(m["answer"], m["id"], last=i == len(turns) - 1, message=m)
 
@@ -126,7 +126,7 @@ def welcome():
 
 def run_question(question: str, turns: list[dict], thorough: bool):
     with st.chat_message("user", avatar=":material/person:"):
-        st.write(question)
+        st.write(charts.escape(question))
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
         if STORE.asked_since(USER, 60) >= SETTINGS.questions_per_minute:
             st.warning(f"You have asked {SETTINGS.questions_per_minute} questions in the last minute. Wait a moment and try again.")
@@ -135,8 +135,8 @@ def run_question(question: str, turns: list[dict], thorough: bool):
         status, early = st.status("Thinking", expanded=True), st.empty()
         for event in AGENT.ask(question, history, TOKEN, thorough=thorough):
             if isinstance(event, Step):
-                status.update(label=event.text)
-                status.write(event.text)
+                status.update(label=charts.escape(event.text))
+                status.write(charts.escape(event.text))
             elif isinstance(event, Preview):          # rows first, words later
                 status.update(label="Writing the summary")
                 early.dataframe(pd.DataFrame(event.result.plain(200), columns=event.result.columns), hide_index=True)
@@ -147,9 +147,9 @@ def run_question(question: str, turns: list[dict], thorough: bool):
 
 def show_answer(a: dict, key: str, last: bool, message: dict):
     if a["kind"] == "error":
-        st.error(a["text"], icon=":material/error:")
+        st.error(charts.escape(a["text"]), icon=":material/error:")
     else:
-        st.markdown(a["text"].replace("$", "\\$"))    # a dollar sign would start a formula
+        st.markdown(charts.escape(a["text"]))
     if a["kind"] == "data" and a["columns"]:
         show_result(a, key)
     elif a["sql"]:
@@ -159,7 +159,7 @@ def show_answer(a: dict, key: str, last: bool, message: dict):
         actions(a, key, message)
     if last and a["follow_ups"]:
         for i, q in enumerate(a["follow_ups"]):
-            if st.button(q, key=f"next-{key}-{i}", icon=":material/subdirectory_arrow_right:", type="tertiary"):
+            if st.button(charts.escape(q), key=f"next-{key}-{i}", icon=":material/subdirectory_arrow_right:", type="tertiary"):
                 st.session_state.pending = q
                 st.rerun()
 
@@ -199,11 +199,11 @@ def actions(a: dict, key: str, message: dict):
     with row[0].popover(":blue[Trusted]" if a["trusted"] else f"{a['confidence'].capitalize()} confidence",
                         icon=":material/verified:" if a["trusted"] else {"high": ":material/check_circle:", "medium": ":material/help:"}.get(
                             a["confidence"], ":material/warning:"), type="tertiary"):
-        st.write(a["why"].replace("$", "\\$"))
+        st.write(charts.escape(a["why"]))
         for t in a["attempts"]:
             st.caption(f"**{t['strategy']}**{' (used)' if t['chosen'] else ''}: "
                        + (f"{t['rows']} rows" if t["ran"] else "did not run") + (f", {t['repairs']} repairs" if t["repairs"] else "")
-                       + ("; " + "; ".join(t["problems"]) if t["problems"] else ""))
+                       + ("; " + charts.escape("; ".join(t["problems"])) if t["problems"] else ""))
             if not t["chosen"]:
                 st.code(t["sql"], language="sql")
         u = a["usage"]
@@ -363,7 +363,7 @@ def monitoring():
     st.subheader(f"To review ({len(queue)})")
     st.write("Questions people doubted. Correct the SQL, run it, and verify it: the agent then uses it for this question and learns from it for similar ones.")
     for m in queue.head(20).to_dict("records"):
-        with st.expander(f"{m['question']}  ·  {'asked for review' if m['review'] == 'requested' else 'rated bad'}"):
+        with st.expander(f"{charts.escape(m['question'])}  ·  {'asked for review' if m['review'] == 'requested' else 'rated bad'}"):
             add_example(m["question"], m["sql"], m["id"], m["id"])
             if st.button("Close without a change", key=f"close-{m['id']}", type="tertiary"):
                 STORE.close_review(m["id"])

@@ -35,6 +35,12 @@ class Spec:
     measures: list[str] = field(default_factory=list)
 
 
+def escape(text: str) -> str:
+    """Model text for st.markdown, with bold and lists only. A link or image could carry data to another site when it loads, and a
+    dollar sign would start a formula."""
+    return re.sub(r"([$\[\]<])", r"\\\1", text)
+
+
 def label(name: str) -> str:
     text = name.replace("_", " ").strip()
     text = re.sub(r"\bpct\b", "%", text)

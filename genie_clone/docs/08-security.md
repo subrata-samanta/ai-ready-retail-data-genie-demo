@@ -16,7 +16,8 @@ model.
 The guard depends on how the SQL parser names functions, so `requirements.txt` keeps sqlglot within one major version. Run the tests before you raise it.
 
 Text in the data is a risk too. A product name could contain instructions to the model. The worst it can reach is a wrong query, which still has to
-pass the guard, or a wrong summary next to the real rows.
+pass the guard, or a wrong summary next to the real rows. Links and images in a summary are shown as plain text, so the browser never loads an address that a
+hostile value made the model write.
 
 ## Who sees what
 
