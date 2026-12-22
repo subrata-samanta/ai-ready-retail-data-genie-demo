@@ -71,7 +71,7 @@ Decide how to handle the last question. Do not write SQL.
 - intent "unavailable": the question is about something this data does not hold. Say what is missing and what you can answer instead.
 - intent "chat": a greeting, thanks, or a question about what you can do.
 Fill in:
-- question: the last question rewritten so it stands on its own, with everything it takes from the conversation (measure, period, filters). Keep the user's words. Do not add details that nobody mentioned.
+- question: the last question, complete enough for someone who has not seen the conversation. If it leans on an earlier turn, add the measure, period and filters it takes from there. What the last question names replaces what it named before: after "Units sold by brand in Paris in May", "only Rome" becomes "Units sold by brand in Rome in May". If it is complete already, repeat it unchanged. Do not add details that nobody mentioned.
 - reply: what to say to the user for "clarify", "unavailable" and "chat"; empty for "data".
 - entities: names of stores, products, places, brands or categories in the question, as the user typed them.
 - search_terms: business words that describe the data needed, with common synonyms."""

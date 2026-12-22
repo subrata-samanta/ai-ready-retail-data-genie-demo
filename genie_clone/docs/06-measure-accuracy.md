@@ -50,7 +50,10 @@ In all three misses the values shown were right, and columns that the expected q
 - "What is our like-for-like growth by region this year?" The agent gave the growth, without the sales of both years and the number of stores.
 - "Which stores opened in FY2025?" It gave the store name, without the opening date and the format.
 - "What were net sales and margin by region last week?" It gave margin in percent, without the amount. One of its two queries was complete, but the vote kept the one with
-  fewer columns. Since then a verified query wins such a tie. Applying the new rule to the recorded queries gives 15 of 17. The full run was not repeated.
+  fewer columns. Since then a verified query wins such a tie. Applying the new rule to the recorded queries gives 15 of 17.
+
+The full run was not repeated after that change, nor after later changes to the prompts that read the question and write the summary. The new reading prompt was tried on
+all 17 questions and none changed its meaning. The prompt that writes SQL is the same as in the run.
 
 These still count as wrong, because the space's owners decided what a complete answer is. The report now shows how many misses are of this kind.
 

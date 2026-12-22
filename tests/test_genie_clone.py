@@ -348,6 +348,14 @@ def test_clarifications_follow_ups_and_failures():
     assert a.kind == "data" and a.text == "The result has 5 rows."               # the rows survive a failed summary
 
 
+def test_a_rewrite_that_loses_a_name_is_dropped():
+    history = [{"question": "Net sales in the north east last week", "sql": "SELECT 1 AS x", "summary": ""}]
+    canada = REGION.replace("GROUP BY", "AND region = 'Canada' GROUP BY")
+    for rewrite, used in (("Net sales in the north east last week", "only Canada"), ("Net sales in Canada last week", "Net sales in Canada last week")):
+        a = agent(Script({"direct": canada}, plan={"question": rewrite})).answer("only Canada", history, thorough=False)
+        assert a.question == used and a.rows[0][0] == "Canada"
+
+
 def test_numbers_in_the_summary_must_come_from_the_result():
     r = Result(["region", "sales", "pct"], [("Northeast", 5580.31, 0.35912), ("West", 940.2, -0.349)])
     for text in ("Northeast led with **$5,580** at 35.9%.", "About $5.6K, or 5,600", "West fell 34.9%", "The top 2 regions"):

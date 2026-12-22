@@ -37,7 +37,8 @@ Take "Sales for the boston seaprt store this year".
    on the same knowledge and the same day, the stored SQL runs again and steps 2 to 5 are skipped. Only SQL is stored, never rows, so everybody still
    gets their own rows.
 2. The model reads the question with the schema. It decides whether the data can answer it, whether to ask something back, and how
-   a follow-up such as "and by region?" reads as a full question. It also picks out names: here "boston seaprt".
+   a follow-up such as "and by region?" reads as a full question. It also picks out names: here "boston seaprt". If the rewritten question has lost a name
+   that was typed, the rewrite is dropped. A small model turned "only Canada" back into the previous question about the Northeast.
 3. The search index finds stored values that look like those names: `store_name = 'FreshCart Boston Seaport'`. In a large catalog it
    also picks the tables that go into the prompt.
 4. Two queries are written at the same time from different instructions. Each one is checked by the guard and run. Problems go back

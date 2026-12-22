@@ -108,7 +108,7 @@ class Store:
             out = []
             for r in con.execute(q):
                 a = json.loads(r.answer)
-                out.append({**{k: v for k, v in r._mapping.items() if k != "answer"}, "sql": a["sql"], "trusted": a["trusted"],
+                out.append({**{k: v for k, v in r._mapping.items() if k != "answer"}, "understood": a["question"], "sql": a["sql"], "trusted": a["trusted"],
                             "confidence": a["confidence"], "seconds": a["seconds"], "usage": a["usage"], "text": a["text"] if a["kind"] != "data" else ""})
             return out
 

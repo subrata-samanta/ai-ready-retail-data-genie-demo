@@ -60,6 +60,7 @@ side. The page runs one question at a time. For large sets use the [command line
 For editors: how many questions, how many people, how many failed, ratings and the median time, with every question in a table.
 
 The review queue comes first. It holds answers with a thumbs down and those sent for review. Open one, correct the SQL, run it, and press Verify.
-From then on that question gets the verified query and the Trusted label, and similar questions get it as an example.
+From then on that question gets the verified query and the Trusted label, and similar questions get it as an example. A verified question is matched in every chat, so write it
+out in full: "Weekly net sales of the Boston Seaport store this year", not "and only for Boston?". The form starts with the agent's own reading of the question.
 
 ![Monitoring](img/monitoring.png)

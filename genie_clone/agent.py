@@ -143,6 +143,8 @@ class Agent:
         if plan["intent"] != "data" and plan["reply"]:
             return Answer(plan["intent"], question, plan["reply"])
         asked = plan["question"].strip() or question
+        if any(not any(name.lower() in asked.lower() for name in [phrase, *names]) for phrase, names in _by_phrase(values).items()):
+            asked = question                          # the rewrite lost a name the user typed: "only Canada" must stay about Canada
         if history and asked != question:
             yield Step(f"Understood as: {asked}")
 
@@ -150,10 +152,7 @@ class Agent:
         entities = [e for e in plan["entities"] if e.strip()]
         values = self.index.match_values(entities or phrases_in(asked)) or values
         if values:
-            best: dict[str, str] = {}                 # the model sees every candidate, the reader only the closest
-            for v in values:
-                best.setdefault(v["asked"], v["value"])
-            yield Step("Matched " + ", ".join(f"“{phrase}” to {value}" for phrase, value in list(best.items())[:3]))
+            yield Step("Found names like " + "; ".join(f"“{phrase}”: {', '.join(names[:3])}" for phrase, names in list(_by_phrase(values).items())[:3]))
         if not self.fits:
             context = self._context_for(" ".join([asked, *plan["search_terms"]]), values)
             yield Step(f"Picked {context.count('</table>') + context.count('</metric_view>') + context.count('</function>')} "
@@ -357,6 +356,13 @@ class Agent:
         except LLMError:
             return plain, []                          # the rows are right; do not lose them over the wording
         return reply["summary"], reply["follow_ups"][:3]
+
+
+def _by_phrase(values: list[dict]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for v in values:
+        out.setdefault(v["asked"], []).append(v["value"])
+    return out
 
 
 NUMBER = re.compile(r"(?<![\w.])[-−]?\$?\d+(?:,\d+)*(?:\.\d+)?\s?(?:%|[KMBkmb]\b|thousand\b|million\b|billion\b)?")

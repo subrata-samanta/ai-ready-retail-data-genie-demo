@@ -312,7 +312,7 @@ def instructions():
 
 def add_example(question: str, sql: str, key: str, message: str | None = None):
     """A query becomes verified only after it passes the guard, runs, and a person has seen its rows."""
-    q = st.text_input("Question", question, key=f"aq-{key}")
+    q = st.text_input("Question, complete enough to make sense outside its chat", question, key=f"aq-{key}")
     s = st.text_area("SQL", sql, height=200, key=f"as-{key}")
     checked = check(s, AGENT.space, AGENT.index) if s.strip() else None
     if checked and not checked.ok:
@@ -390,7 +390,7 @@ def monitoring():
     st.write("Questions people doubted. Correct the SQL, run it, and verify it: the agent then uses it for this question and learns from it for similar ones.")
     for m in queue.head(20).to_dict("records"):
         with st.expander(f"{charts.escape(m['question'])}  ·  {'asked for review' if m['review'] == 'requested' else 'rated bad'}"):
-            add_example(m["question"], m["sql"], m["id"], m["id"])
+            add_example(m["understood"], m["sql"], m["id"], m["id"])
             if st.button("Close without a change", key=f"close-{m['id']}", type="tertiary"):
                 STORE.close_review(m["id"])
                 st.rerun()
