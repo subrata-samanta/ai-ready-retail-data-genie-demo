@@ -150,7 +150,10 @@ class Agent:
         entities = [e for e in plan["entities"] if e.strip()]
         values = self.index.match_values(entities or phrases_in(asked)) or values
         if values:
-            yield Step("Matched " + ", ".join(f"“{v['asked']}” to {v['value']}" for v in values[:3]))
+            best: dict[str, str] = {}                 # the model sees every candidate, the reader only the closest
+            for v in values:
+                best.setdefault(v["asked"], v["value"])
+            yield Step("Matched " + ", ".join(f"“{phrase}” to {value}" for phrase, value in list(best.items())[:3]))
         if not self.fits:
             context = self._context_for(" ".join([asked, *plan["search_terms"]]), values)
             yield Step(f"Picked {context.count('</table>') + context.count('</metric_view>') + context.count('</function>')} "
@@ -341,7 +344,7 @@ class Agent:
         if not self.llm.ready:
             return plain, []
         note = " (the first rows; more exist, so do not state totals)" if r.truncated or len(r.rows) > 50 else ""
-        prompt = prompts.respond(question, c.sql, compare.preview(r, 50), note)
+        prompt = prompts.respond(question, c.sql, compare.preview(r, 50), note, compare.extremes(r))
         context = self.static_context or prompts.RULES.format(title=self.space.title) + "\n\n" + self.space.instructions
         try:
             reply = self.llm.json(context, prompt, prompts.RESPOND_SCHEMA, usage=usage)

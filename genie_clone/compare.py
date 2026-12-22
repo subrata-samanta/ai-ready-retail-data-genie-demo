@@ -1,9 +1,12 @@
 """Do two query results say the same thing? Used to vote between candidates and to score benchmarks."""
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from .warehouse import Result, _plain
+
+TIME = re.compile(r"(^|_)(date|day|week|month|period|quarter|year)(_|$)")      # columns that say when, not how much
 
 
 def _cell(v):
@@ -48,12 +51,31 @@ def empty(r: Result) -> bool:
     return not r.rows or all(v is None for row in r.rows for v in row)
 
 
+def shown(v) -> str:
+    return "" if v is None else f"{v:.6g}" if isinstance(v, float) and abs(v) < 1 else f"{v:,.2f}" if isinstance(v, float) else str(v)[:80]
+
+
+def extremes(r: Result) -> str:
+    """The lowest and highest of each measure and the rows they are in. Models misread these from a long table."""
+    if r.truncated or len(r.rows) < 3:
+        return ""
+    rows, lines = r.plain(), []
+    measures = [i for i, name in enumerate(r.columns) if not TIME.search(name.lower())
+                and all(v is None or isinstance(v, (int, float)) and not isinstance(v, bool) for v in (row[i] for row in rows))]
+    names = [i for i in range(len(r.columns)) if i not in measures]
+    for i in measures:
+        known = sorted((row for row in rows if row[i] is not None), key=lambda row: row[i])
+        if known and names:
+            low, high = (f"{shown(row[i])} ({', '.join(f'{r.columns[j]} {shown(row[j])}' for j in names)})" for row in (known[0], known[-1]))
+            lines.append(f"{r.columns[i]}: lowest {low}, highest {high}")
+    return "\n".join(lines)
+
+
 def preview(r: Result, rows: int = 20) -> str:
     """A result as a small text table for a prompt."""
     lines = [" | ".join(r.columns)]
     for row in r.plain(rows):
-        lines.append(" | ".join("" if v is None else f"{v:.6g}" if isinstance(v, float) and abs(v) < 1 else f"{v:,.2f}" if isinstance(v, float)
-                                else str(v)[:80] for v in row))
+        lines.append(" | ".join(map(shown, row)))
     more = len(r.rows) - rows
     if more > 0 or r.truncated:
         lines.append(f"... {'more than ' if r.truncated else ''}{max(more, 0):,} more rows")

@@ -180,6 +180,17 @@ def test_results_are_compared_by_content():
     assert time.time() - t0 < 2
 
 
+def test_the_summary_gets_the_lowest_and_highest_of_each_measure():
+    from genie_clone.compare import extremes
+    weeks = Result(["fiscal_week", "net_sales", "margin_pct"], [(1, 4808.03, 0.31), (2, None, 0.35), (3, 4200.86, 0.33)])
+    assert extremes(weeks).splitlines() == ["net_sales: lowest 4,200.86 (fiscal_week 3), highest 4,808.03 (fiscal_week 1)",
+                                            "margin_pct: lowest 0.31 (fiscal_week 1), highest 0.35 (fiscal_week 2)"]
+    assert extremes(Result(weeks.columns, weeks.rows, truncated=True)) == "" == extremes(Result(["n"], [(1,), (2,), (3,)]))
+    llm = Script({"direct": REGION})
+    agent(llm).answer("Sales by region?", thorough=False)
+    assert "net_sales: lowest" in str(llm.calls[-1])
+
+
 # ---- guard -------------------------------------------------------------------------------------------
 def test_guard_refuses_unsafe_and_wrong_queries_and_says_why():
     a = agent()
@@ -576,6 +587,7 @@ def test_charts_follow_the_shape_of_the_data():
 
 
 def test_the_app_answers_a_verified_question_and_takes_a_review_request():
+    import streamlit as st
     from streamlit.testing.v1 import AppTest
     warehouse()
     env = {"GENIE_DUCKDB_PATH": str(TMP / "freshcart.duckdb"), "GENIE_INDEX_DIR": str(TMP), "GENIE_LLM": "none", "GENIE_STORE_URL": settings().store_url}
@@ -590,3 +602,11 @@ def test_the_app_answers_a_verified_question_and_takes_a_review_request():
         assert [m["question"] for m in store.recent()] == ["What were net sales and margin by region last week?"]
         next(b for b in app.button if b.label == "Ask for review").click().run()
         assert store.recent()[0]["review"] == "requested" and not app.exception
+        app.session_state["pending"] = "How are we trading year to date versus last year?"       # as after an interrupted run: the question is still waiting
+        app.run()
+        assert store.recent()[0]["question"].startswith("How are we trading") and "pending" not in app.session_state and not app.chat_input[0].disabled
+    with environment(**env, GENIE_QPM="0"):
+        st.cache_resource.clear()                     # the app keeps its settings between runs
+        app = AppTest.from_file(str(ROOT / "genie_clone" / "app.py"), default_timeout=60).run()
+        app.chat_input[0].set_value("What were total sales last week?").run()
+        assert "questions in the last minute" in app.warning[0].value and not app.chat_input[0].disabled and len(store.recent()) == 2

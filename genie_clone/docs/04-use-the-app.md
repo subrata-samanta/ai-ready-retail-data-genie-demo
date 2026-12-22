@@ -6,7 +6,9 @@ streamlit run genie_clone/app.py
 
 ## Chat
 
-Type a question, or click one of the suggested ones. While the agent works you see each step. The rows appear before the summary.
+Type a question, or click one of the suggested ones. While the agent works you see each step, and the rows appear before the summary. The input is locked until
+the answer is there. To stop a question, click New chat or open another one. If you go to another page before the answer is there, the question
+is asked again when you come back.
 
 ![Chat](img/chart.png)
 

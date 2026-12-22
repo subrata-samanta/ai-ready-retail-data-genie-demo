@@ -72,12 +72,26 @@ def dark() -> bool:
 
 
 # ---- chat -------------------------------------------------------------------------------------------
+def busy() -> bool:
+    """A question waits in the session until its answer is saved. Until then, controls that would start the page again are off."""
+    return "pending" in st.session_state
+
+
+def open_chat(conversation: str | None):
+    st.session_state.conversation = conversation
+    st.session_state.pop("pending", None)
+    st.rerun()
+
+
 def chat():
+    asked = st.session_state.get("pending")
+    too_many = asked and STORE.asked_since(USER, 60) >= SETTINGS.questions_per_minute
+    if too_many:
+        del st.session_state.pending
     with st.sidebar:
         if st.button("New chat", icon=":material/add:", width="stretch"):
-            st.session_state.conversation = None
-            st.rerun()
-        thorough = st.toggle("Compare several queries", value=True, disabled=not AGENT.llm.ready,
+            open_chat(None)
+        thorough = st.toggle("Compare several queries", value=True, disabled=not AGENT.llm.ready or busy(),
                              help="Writes the SQL in independent ways and checks that the results agree. Off is faster and less certain.")
         past = STORE.conversations(USER)
         if past:
@@ -86,28 +100,37 @@ def chat():
             row = st.columns([6, 1], gap=None, vertical_alignment="center")
             current = c["id"] == st.session_state.get("conversation")
             if row[0].button(f"**{charts.escape(c['title'])}**" if current else charts.escape(c["title"]), key=f"open-{c['id']}", type="tertiary"):
-                st.session_state.conversation = c["id"]
-                st.rerun()
+                open_chat(c["id"])
             if row[1].button("", icon=":material/delete:", key=f"del-{c['id']}", type="tertiary", help="Delete this chat"):
                 STORE.delete(c["id"], USER)
                 if current:
-                    st.session_state.conversation = None
+                    open_chat(None)
                 st.rerun()
 
     conversation = st.session_state.get("conversation")
     turns = STORE.messages(conversation, USER) if conversation else []
-    if not turns and "pending" not in st.session_state:
-        welcome()
+    hello = st.empty()
+    if not turns and not asked:
+        with hello.container():
+            welcome()
     for i, m in enumerate(turns):
         with st.chat_message("user", avatar=":material/person:"):
             st.write(charts.escape(m["question"]))
         with st.chat_message("assistant", avatar=":material/auto_awesome:"):
             show_answer(m["answer"], m["id"], last=i == len(turns) - 1, message=m)
 
-    typed = st.chat_input("Ask a question about your data")
-    asked = typed or st.session_state.pop("pending", None)
+    typed = st.chat_input("Ask a question about your data", key="ask", disabled=busy())
+    if typed:
+        st.session_state.pending = typed
+        st.rerun()
     if asked:
-        run_question(asked, turns, thorough)
+        with st.chat_message("user", avatar=":material/person:"):
+            st.write(charts.escape(asked))
+        with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+            if too_many:
+                st.warning(f"You have asked {SETTINGS.questions_per_minute} questions in the last minute. Wait a moment and try again.")
+            else:
+                run_question(asked, turns, thorough)
 
 
 def welcome():
@@ -125,23 +148,22 @@ def welcome():
 
 
 def run_question(question: str, turns: list[dict], thorough: bool):
-    with st.chat_message("user", avatar=":material/person:"):
-        st.write(charts.escape(question))
-    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-        if STORE.asked_since(USER, 60) >= SETTINGS.questions_per_minute:
-            st.warning(f"You have asked {SETTINGS.questions_per_minute} questions in the last minute. Wait a moment and try again.")
-            return
-        history = [{"question": m["question"], "sql": m["answer"]["sql"], "summary": m["answer"]["text"]} for m in turns]
-        status, early = st.status("Thinking", expanded=True), st.empty()
+    history = [{"question": m["question"], "sql": m["answer"]["sql"], "summary": m["answer"]["text"]} for m in turns]
+    status, early = st.status("Thinking", expanded=True), st.empty()
+    try:
         for event in AGENT.ask(question, history, TOKEN, thorough=thorough):
             if isinstance(event, Step):
-                status.update(label=charts.escape(event.text))
+                status.update(label=charts.escape(event.text), expanded=True)     # an update that leaves this out closes the box
                 status.write(charts.escape(event.text))
             elif isinstance(event, Preview):          # rows first, words later
-                status.update(label="Writing the summary")
-                early.dataframe(pd.DataFrame(event.result.plain(200), columns=event.result.columns), hide_index=True)
-        status.update(label="Done", state="complete", expanded=False)
-    st.session_state.conversation, _ = STORE.save(USER, st.session_state.get("conversation"), question, event.to_dict())
+                status.update(label="Writing the summary", expanded=True)
+                df = pd.DataFrame(event.result.plain(200), columns=unique(event.result.columns))
+                early.dataframe(df, hide_index=True, column_config=column_config(df, charts.formats(event.sql, list(df.columns), df, AGENT.space)))
+        st.session_state.conversation, _ = STORE.save(USER, st.session_state.get("conversation"), question, event.to_dict())
+    except Exception:
+        del st.session_state.pending                  # do not ask it again and again
+        raise
+    del st.session_state.pending
     st.rerun()
 
 
@@ -158,8 +180,9 @@ def show_answer(a: dict, key: str, last: bool, message: dict):
     if a["kind"] == "data":
         actions(a, key, message)
     if last and a["follow_ups"]:
+        box = st.container(gap=None)
         for i, q in enumerate(a["follow_ups"]):
-            if st.button(charts.escape(q), key=f"next-{key}-{i}", icon=":material/subdirectory_arrow_right:", type="tertiary"):
+            if box.button(charts.escape(q), key=f"next-{key}-{i}", icon=":material/subdirectory_arrow_right:", type="tertiary", disabled=busy()):
                 st.session_state.pending = q
                 st.rerun()
 
@@ -178,20 +201,23 @@ def show_result(a: dict, key: str):
             measure = spec.measures[0]
             if len(spec.measures) > 1:
                 measure = st.segmented_control("Measure", spec.measures, default=measure, format_func=charts.label, key=f"m-{key}",
-                                               label_visibility="collapsed") or measure
+                                               label_visibility="collapsed", disabled=busy()) or measure
             else:
                 st.caption(charts.label(measure))
             st.altair_chart(charts.draw(df, spec, measure, fmt.get(measure, ""), dark()), width="stretch", theme=None, key=f"c-{key}-{measure}")
             if spec.form == "bar" and len(df) > charts.MAX_BARS:
                 st.caption(f"First {charts.MAX_BARS} of {len(df)} rows. The table has all of them.")
     with tabs["Table"]:
-        config = {c: st.column_config.NumberColumn(charts.label(c), format={"currency": "dollar", "percentage": "percent"}.get(fmt.get(c), "localized"
-                                                   if not charts.TIME.search(c.lower()) else "%d")) if c in fmt else st.column_config.Column(charts.label(c)) for c in df}
-        st.dataframe(df, hide_index=True, column_config=config, key=f"t-{key}")
+        st.dataframe(df, hide_index=True, column_config=column_config(df, fmt), key=f"t-{key}")
         if a["truncated"]:
             st.caption(f"The first {len(df):,} rows. The full result has more.")
     with tabs["SQL"]:
         st.code(a["sql"], language="sql")
+
+
+def column_config(df: pd.DataFrame, fmt: dict[str, str]) -> dict:
+    return {c: st.column_config.NumberColumn(charts.label(c), format={"currency": "dollar", "percentage": "percent"}.get(fmt.get(c), "localized"
+                                             if not charts.TIME.search(c.lower()) else "%d")) if c in fmt else st.column_config.Column(charts.label(c)) for c in df}
 
 
 def actions(a: dict, key: str, message: dict):
@@ -210,12 +236,12 @@ def actions(a: dict, key: str, message: dict):
         st.caption(f"{a['seconds']:.1f} s, {u.get('calls', 0)} model calls, {u.get('input', 0):,} tokens in ({u.get('cached', 0):,} cached), {u.get('output', 0):,} out")
     with row[1]:
         given = {1: 1, -1: 0}.get(message["rating"])
-        rating = st.feedback("thumbs", key=f"r-{key}", default=given)
+        rating = st.feedback("thumbs", key=f"r-{key}", default=given, disabled=busy())
         if rating is not None and rating != given:
             STORE.feedback(key, USER, rating=1 if rating else -1)
     if message["review"]:
         row[2].caption("Review requested" if message["review"] == "requested" else "Reviewed")
-    elif row[2].button("Ask for review", key=f"v-{key}", icon=":material/rate_review:", type="tertiary"):
+    elif row[2].button("Ask for review", key=f"v-{key}", icon=":material/rate_review:", type="tertiary", disabled=busy()):
         STORE.feedback(key, USER, review="requested")
         st.rerun()
     row[3].download_button("CSV", data=lambda: full_csv(a["sql"]), file_name="answer.csv", mime="text/csv", key=f"d-{key}",

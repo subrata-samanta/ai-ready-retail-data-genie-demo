@@ -147,9 +147,13 @@ RESPOND_SCHEMA = {"type": "object", "additionalProperties": False, "required": [
                   "properties": {"summary": {"type": "string"}, "follow_ups": {"type": "array", "items": {"type": "string"}}}}
 
 
-def respond(question: str, sql: str, table: str, note: str) -> str:
+def respond(question: str, sql: str, table: str, note: str, extremes: str = "") -> str:
+    if extremes:
+        table += f"\n\nLowest and highest over all rows. Use these when you describe a range, a peak or a low:\n{extremes}"
     return (f"Question: {question}\n\nThis query ran:\n```sql\n{sql}\n```\n\nResult{note}:\n{table}\n\n"
             "Write the answer for a business user.\n"
             "- summary: one to three sentences. Lead with the answer. Follow the owners' instructions for summaries. Quote numbers only from "
-            "the result, rounded; do not calculate new ones. Do not mention SQL, tables or column names. Markdown bold is fine for the main number.\n"
+            "the result, rounded; do not calculate new ones. Say what the numbers show without judging them: no \"strong\", \"steady\" or "
+            "\"consistent\", and no reasons the data does not give. Do not mention SQL, tables or column names. Markdown bold is fine for the "
+            "main number.\n"
             "- follow_ups: three short questions this user might ask next, that this data can answer.")
