@@ -277,7 +277,7 @@ class Agent:
             return None, "", ""
         best = groups[0]
         clean = [c for c in best if not c.problems]
-        pick = min(clean or best, key=lambda c: (len(c.result.columns), tried.index(c)))
+        pick = min(clean or best, key=lambda c: (not self._trusted(c.sql), len(c.result.columns), tried.index(c)))      # verified, else leanest
         ran = sum(len(g) for g in groups)
         runner_up = sum(not c.problems for c in groups[1]) if len(groups) > 1 else 0
         if len(clean) >= 2 and len(clean) > runner_up:
@@ -327,7 +327,8 @@ class Agent:
                 return f"Verified example query: {e.question}"
         tree = parse_one(sql, read=DIALECT)
         source = tree.args.get("from_")
-        plain = isinstance(tree, exp.Select) and tree.is_star and set(k for k, v in tree.args.items() if v) <= {"expressions", "from_", "order", "limit"}
+        as_is = isinstance(tree, exp.Select) and all(isinstance(e, (exp.Star, exp.Column)) for e in tree.expressions)      # nothing computed or renamed
+        plain = as_is and set(k for k, v in tree.args.items() if v) <= {"expressions", "from_", "order", "limit"}
         if plain and source and isinstance(source.this, exp.Table) and isinstance(source.this.this, exp.Func):
             return f"Trusted function: {source.this.this.name.lower()}"
         return ""

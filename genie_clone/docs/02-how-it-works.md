@@ -54,6 +54,11 @@ rows by different routes are good evidence. Two that differ show exactly where t
 candidates by result in its [BIRD entry](https://cloud.google.com/blog/products/databases/how-to-get-gemini-to-deeply-understand-your-database).
 Those systems spend many more calls on every question. Stopping when two queries agree keeps the usual cost at four calls.
 
+Within a group of equal results, a verified query wins, then the one with the fewest extra columns.
+
+On FreshCart's 17 benchmark questions this step did not raise the score ([results](06-measure-accuracy.md#results-so-far)). The questions are clear and the metric
+views leave little room for error. It should matter more on raw tables and vague questions, which is where the papers measured it. Check it on yours.
+
 ## Check before running, repair after
 
 The guard parses each query and checks it without a model:
@@ -75,7 +80,7 @@ twice, the second time in reverse order, because models favor what they read fir
 
 | Label | Meaning |
 |---|---|
-| Trusted | The SQL equals a verified example (with its parameters filled in) or only calls a trusted function. Decided by comparing the parsed queries, never by the model |
+| Trusted | The SQL equals a verified example (with its parameters filled in), or shows columns of a trusted function without changing them. Decided by comparing the parsed queries, never by the model |
 | High | At least two independently written queries gave this result, and no other result had as many |
 | Medium | One query was written and passed every check, or the judge made the same choice twice |
 | Low | The queries disagreed and nothing settled it, or a warning remains |

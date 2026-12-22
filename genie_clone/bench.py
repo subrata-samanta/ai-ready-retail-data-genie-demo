@@ -27,13 +27,14 @@ def grade(agent: Agent, item: dict, thorough: bool = True) -> dict:
     got = Result(a.columns, [tuple(r) for r in a.rows], a.truncated)
     exact = a.kind == "data" and same_result(want, got)
     ok = exact or (a.kind == "data" and same_result(want, got, extra_columns=True))
+    fewer = not ok and a.kind == "data" and bool(got.columns) and same_result(got, want, extra_columns=True)      # what it gave is right, but columns are missing
     for t in a.attempts:                              # which of the queries were right, whatever was chosen
         try:
             t["right"] = t["ran"] and same_result(want, agent.warehouse.run(t["sql"]), extra_columns=True)
         except QueryError:
             t["right"] = False
     key = lambda q: re.findall(r"\w+", q.lower())      # noqa: E731
-    return {"question": item["question"], "correct": ok, "exact": exact, "kind": a.kind, "sql": a.sql,
+    return {"question": item["question"], "correct": ok, "exact": exact, "fewer_columns": fewer, "kind": a.kind, "sql": a.sql,
             "expected_sql": item["sql"], "text": a.text, "confidence": a.confidence, "why": a.why, "seconds": a.seconds,
             "usage": a.usage, "attempts": a.attempts, "seen": any(key(e.question) == key(item["question"]) for e in agent.space.examples),
             "expected": preview(want, 5), "got": preview(got, 5)}
@@ -57,6 +58,7 @@ def report(results: list[dict]) -> str:
     seconds = sorted(r["seconds"] for r in results)
     lines = [f"Correct, questions the model has not seen: {rate(new)}",
              f"Correct, questions that are also example queries: {rate([r for r in results if r['seen']])}",
+             f"Counted as wrong only because columns are missing: {sum(r['fewer_columns'] for r in results)}",
              f"Correct among answers marked high confidence: {rate(high)}",
              f"The first query alone would have been right: {sum(r['attempts'][0]['right'] for r in results if r['attempts'])}/{len(results)}",
              f"At least one of the queries was right: {sum(any(t['right'] for t in r['attempts']) for r in results)}/{len(results)}",

@@ -275,6 +275,23 @@ def test_a_majority_wins_when_the_first_two_disagree():
     assert a.sql == REGION and a.confidence == "high" and "2 of 4" in a.why and len(a.attempts) == 4
 
 
+def test_a_verified_query_wins_among_equal_results():
+    verified = next(e for e in agent().space.examples if "net sales and margin by region" in e.question).sql
+    lean = verified.replace("       MEASURE(gross_margin)     AS gross_margin,\n", "")
+    assert lean != verified
+    a = agent(Script({"direct": lean, "plan": verified})).answer("Net sales and margin for each region last week?")
+    assert a.columns == ["region", "net_sales", "gross_margin", "gross_margin_pct"] and a.trusted
+
+
+def test_the_benchmark_scores_rows_and_reports_missing_columns_apart():
+    from genie_clone import bench
+    item = {"question": "Net sales and margin % by region last week", "sql": REGION.replace("AS net_sales", "AS net_sales, MEASURE(gross_margin_pct) AS p")}
+    lean, wrong = (bench.grade(agent(Script({"direct": q, "plan": q})), item) for q in (REGION, WRONG))
+    assert not lean["correct"] and lean["fewer_columns"] and not wrong["correct"] and not wrong["fewer_columns"]
+    good = bench.grade(agent(Script({"direct": item["sql"], "plan": item["sql"]})), item)
+    assert good["correct"] and good["exact"] and "Correct, questions the model has not seen: 1/3 (33%)" in bench.report([lean, wrong, good])
+
+
 def test_the_judge_decides_only_when_it_repeats_its_choice():
     sql = {"direct": WRONG, "plan": REGION, "decompose": OTHER, "challenge": "SELECT nothing FROM nowhere", "repair": "SELECT nothing FROM nowhere"}
 
@@ -336,6 +353,9 @@ def test_trusted_is_decided_by_the_query_and_earlier_answers_are_reused():
     weekly = next(e for e in a.space.examples if "week by week" in e.question).sql
     filled = weekly.replace(":store_name", "'FreshCart Hartford West'").replace(":fiscal_year", "2025")
     assert a._trusted(filled) and a._trusted("SELECT * FROM freshcart.semantic.fn_like_for_like_sales(2026)")
+    assert a._trusted("SELECT region, lfl_growth_pct FROM freshcart.semantic.fn_like_for_like_sales(2026) ORDER BY lfl_growth_pct DESC")
+    assert not a._trusted("SELECT region, lfl_growth_pct * 2 AS g FROM freshcart.semantic.fn_like_for_like_sales(2026)")
+    assert not a._trusted("SELECT region, net_sales_ly AS net_sales_ty FROM freshcart.semantic.fn_like_for_like_sales(2026)")
     assert not a._trusted(filled.replace("'FreshCart Hartford West'", "'x' OR 1 = 1")) and not a._trusted(filled.replace("transactions", "units_sold"))
     assert not a._trusted("SELECT * FROM freshcart.semantic.fn_like_for_like_sales(2026) WHERE region = 'West'")
     r = a.answer("what were net sales and margin by region last week")            # verified, no model

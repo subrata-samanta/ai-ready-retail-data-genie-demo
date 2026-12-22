@@ -81,7 +81,8 @@ and the store was also run on a real Postgres 16. The scaling numbers were measu
 
 Not checked here:
 
-- Accuracy with a large commercial model. No such model could be reached from the machine this was built on. A small open model
-  was measured instead, and [Measure accuracy](docs/06-measure-accuracy.md) has its score and the command to get yours.
+- Accuracy with a large commercial model. No such model could be reached from the machine this was built on. A small open model (Qwen3 4B) got
+  14 of the 17 benchmark questions right, and its three misses had the right values but too few columns. [Measure accuracy](docs/06-measure-accuracy.md) has the
+  details and the command to score your model.
 - The Databricks path. Queries, sign-in and permissions follow the documentation and are tested against stand-ins, never against
   a real workspace.
